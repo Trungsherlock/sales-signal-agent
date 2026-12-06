@@ -1,0 +1,6 @@
+{
+  "labeler": "Trung",
+  "labeled_at": "2026-12-06T09:19:26Z",
+  "ai_assisted": true,
+  "notes": "Trung confirms these are his labels for the 20 development cases. Codex assisted with drafting labels from the case facts and fictional product catalog without viewing agent predictions. Judgments consider usage, plan fit, and CRM context; missing necessary context is labeled not_actionable."
+}

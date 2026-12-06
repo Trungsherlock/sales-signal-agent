@@ -11,6 +11,7 @@ from app.integrations.hubspot import HubSpotError
 from app.integrations.llm import (
     PROMPT_VERSION,
     SYSTEM_PROMPT,
+    VALIDATION_VERSION,
     GenerationError,
     validate_assessment,
 )
@@ -62,6 +63,7 @@ def generate_recommendation(engine, result, account, events, catalog, llm, hubsp
             "generation": {
                 "provider": llm.provider,
                 "prompt_version": PROMPT_VERSION,
+                "validation_version": VALIDATION_VERSION,
                 "system_prompt": SYSTEM_PROMPT,
                 "model": llm.model,
                 "inputs": inputs,

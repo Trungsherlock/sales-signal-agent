@@ -12,6 +12,7 @@ from app.config import get_settings
 from app.integrations.llm import (
     PROMPT_VERSION,
     SYSTEM_PROMPT,
+    VALIDATION_VERSION,
     GenerationError,
     LLMClient,
     validate_assessment,
@@ -98,7 +99,9 @@ def evaluate(cases, variant, llm=None, audit=None):
                 record["assessment"] = assessment.model_dump()
                 result.update(state=assessment.action, reason=assessment.reason)
             except GenerationError as exc:
-                record.update(error=str(exc), generation_status=exc.status)
+                record.update(
+                    error=str(exc), generation_status=exc.status, error_details=exc.details
+                )
                 result.update(state="withheld", reason=str(exc))
             except (ValueError, TypeError, KeyError):
                 record.update(
@@ -195,7 +198,9 @@ def run_evaluation(
         "provider": llm.provider if llm else None,
         "model": llm.model if llm else None,
         "effort": getattr(llm, "effort", None),
+        "max_retries": getattr(llm, "max_retries", 0),
         "prompt_version": PROMPT_VERSION if llm else None,
+        "validation_version": VALIDATION_VERSION if llm else None,
         "system_prompt": SYSTEM_PROMPT if llm else None,
         "limitations": (
             "Synthetic scenario families; author labeling/timing may limit generalization."
@@ -308,6 +313,7 @@ def main():
                         settings.llm_model,
                         provider=settings.llm_provider,
                         effort=settings.llm_effort,
+                        max_retries=1,
                     )
                 )
             metrics = run_evaluation(

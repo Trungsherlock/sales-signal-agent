@@ -13,6 +13,3 @@ eval/results/*/raw/
 
 .local/
 /docs/*
-!/docs/integration-notes.md
-!/docs/IMPLEMENTATION_PLAN.md
-!/docs/Sales_Signal_Agent_Project_Plan.md

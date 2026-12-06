@@ -67,7 +67,13 @@ uv run python -m scripts.evaluate --variant rules_gates
 uv run python -m scripts.evaluate --variant all --labels eval/labels_dev.jsonl --labeling-info eval/labeling_dev.json
 ```
 
-`full` calls the configured provider once for each gated candidate. It uses frozen
+`full` assesses each gated candidate and allows at most one retry for transient
+transport failures or HTTP 408/429/500/502/503/504. Retry waits are at most 10 seconds;
+a longer or unrecognized `Retry-After` stops the request for inspection instead of
+retrying early. Permanent client errors, refusals, truncation, and invalid output
+are not retried. Each response stores attempt history; failures retain safe HTTP
+status details without raw provider error bodies. Live generation still defaults
+to no automatic retries. The evaluator uses frozen
 CRM context, the live prompt/input builder, and the same output validation. It
 makes no CRM or Slack calls and writes no database records. Missing labels are
 never inferred; unscored runs explicitly report null precision and recall.
@@ -94,6 +100,11 @@ can select a new folder but cannot overwrite an existing one. Artifacts include:
 - Each variant's `predictions.jsonl`, `metrics.json`, and labeled `errors.jsonl`.
 - `full/assessments.jsonl`: exact inputs and returned output, including invalid
   output or provider errors. Resolved provider model names are retained per response.
+
+Evidence validation accepts IDs from the supplied events as well as rule-trigger
+evidence, so supporting teammate-join events are valid citations. A recommendation
+must still cite at least one qualifying signal event. Unknown event IDs remain
+invalid. The run manifest records the validation version and retry limit.
 - `full/audit_template.jsonl`: empty human-review fields for each generated draft.
 
 Copy the audit template to `audit_completed.jsonl` and review every generated brief

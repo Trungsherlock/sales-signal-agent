@@ -17,6 +17,7 @@ infrastructure simply because a table or an earlier plan allows it.
 | M5 - LLM and HubSpot vertical slice | Complete: Gemini assessment and associated HubSpot task verified live; rerun reused task ID |
 | M6 - Slack review and CRM writeback | Complete: saved decisions, edit/reject modals, version/message checks, direct writeback and retry; user confirmed all three outcomes live |
 | M7 - Measure results | Evaluation and timing tools implemented; 140 tests pass; unscored dev baselines and separate randomized timing tasks saved; human labels, factual audit, frozen held-out run, and real timings pending |
+| M8 - README, demo, and resume bullets | Documentation prepared: concise README, operations reference, two-minute walkthrough, evidence-backed resume wording; actual video and measured resume metrics remain pending |
 
 Do not redo M0-M2. Keep existing tests and safeguards. For M1, use the existing
 scripts and [integration notes](integration-notes.md); record actual live results
