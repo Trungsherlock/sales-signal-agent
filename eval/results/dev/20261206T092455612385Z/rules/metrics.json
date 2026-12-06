@@ -1,0 +1,15 @@
+{
+  "scored": true,
+  "tp": 4,
+  "fp": 12,
+  "fn": 0,
+  "tn": 4,
+  "precision": 0.25,
+  "recall": 1.0,
+  "precision_undefined_reason": null,
+  "recall_undefined_reason": null,
+  "cases": 20,
+  "predicted_positives": 16,
+  "needs_context": 0,
+  "withheld": 0
+}

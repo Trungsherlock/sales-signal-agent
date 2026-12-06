@@ -1,0 +1,102 @@
+Trial: trial_004 | Condition: assisted
+
+Read only AFTER starting the timer. Check all facts and prepare final work.
+
+PRODUCT CATALOG
+{
+  "product": "WorkspaceFlow",
+  "fictional": true,
+  "plans": {
+    "free": {
+      "name": "Free",
+      "accepted_member_limit": 3,
+      "exports_per_calendar_month": 10
+    },
+    "team": {
+      "name": "Team",
+      "accepted_member_limit": 20,
+      "exports_per_calendar_month": 100
+    }
+  }
+}
+
+ACCOUNT, EVENTS AND CRM SNAPSHOT
+{
+  "account": {
+    "baseline_accepted_members": 3,
+    "baseline_at": "2026-12-01T00:00:00Z",
+    "baseline_pending_invite_ids": [],
+    "hubspot_company_id": "company_timing_078",
+    "hubspot_contact_id": null,
+    "hubspot_owner_id": "owner_demo",
+    "id": "eval_timing_078",
+    "name": "Fictional Studio 9960",
+    "plan": "free"
+  },
+  "as_of": "2026-12-06T18:00:00Z",
+  "case_id": "timing_078",
+  "crm_snapshot": {
+    "company": {
+      "id": "company_timing_078",
+      "properties": {
+        "name": "Fictional Studio 9960"
+      }
+    },
+    "contact": null,
+    "deals": [],
+    "fetched_at": "2026-12-06T18:00:00Z",
+    "notes": [],
+    "outreach": [],
+    "owner": {
+      "archived": false,
+      "id": "owner_demo",
+      "userId": 1
+    },
+    "tasks": []
+  },
+  "events": [
+    {
+      "account_id": "eval_timing_078",
+      "event_id": "eval_timing_078_evt_01",
+      "event_type": "plan_limit_hit",
+      "occurred_at": "2026-12-04T18:00:00Z",
+      "properties": {
+        "feature": "exports",
+        "limit": 10,
+        "period": "calendar_month"
+      },
+      "user_id": "eval_timing_078_user_1"
+    },
+    {
+      "account_id": "eval_timing_078",
+      "event_id": "eval_timing_078_evt_00",
+      "event_type": "plan_limit_hit",
+      "occurred_at": "2026-12-05T04:00:00Z",
+      "properties": {
+        "feature": "exports",
+        "limit": 10,
+        "period": "calendar_month"
+      },
+      "user_id": "eval_timing_078_user_1"
+    },
+    {
+      "account_id": "eval_timing_078",
+      "event_id": "eval_timing_078_evt_02",
+      "event_type": "feature_used",
+      "occurred_at": "2026-12-05T18:00:00Z",
+      "properties": {
+        "feature": "exports"
+      },
+      "user_id": "eval_timing_078_user_2"
+    }
+  ],
+  "source": "synthetic"
+}
+
+AGENT ASSISTANCE - VERIFY BEFORE USE
+{
+  "state": "needs_context",
+  "reason": "missing_context"
+}
+
+Save your final decision/brief/draft in eval/timing/work/trial_004.txt before stopping the timer.

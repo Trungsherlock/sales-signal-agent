@@ -1,0 +1,57 @@
+{
+  "benchmark_type": "automated_api_latency_and_output_validity",
+  "generated_at": "2026-12-06T20:27:28.829569+00:00",
+  "new_provider_calls": 0,
+  "runs": [
+    {
+      "source_run": "eval\\results\\heldout\\20261206T093005356993Z",
+      "source_manifest_sha256": "35a1d82649546bdd4e2d2347d8c7741163493f468ea7d1a42da59f12f9312d05",
+      "assessments_sha256": "cfb21547d124f073cb8df19ee6d6258bf374298d2863cb1b6e44040edba26efe",
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "prompt_version": "sales-assessment-v1",
+      "validation_version": "event-evidence-v2",
+      "accounts": 40,
+      "model_assessments": 17,
+      "gate_skipped_accounts": 23,
+      "provider_attempts": 34,
+      "valid_assessments": 0,
+      "valid_output_rate": 0.0,
+      "drafts_generated": 0,
+      "failed_assessments": 17,
+      "failure_counts": {
+        "failed": 17
+      },
+      "latency_samples": 0,
+      "median_api_seconds": null,
+      "p95_api_seconds": null,
+      "latency_scope": "Recorded API response latency, including client retry waits; failed calls without recorded latency are excluded from latency statistics but included in failure counts.",
+      "human_time_savings": null,
+      "limitations": "Small synthetic batch; API latency excludes human review, live CRM reads, task creation and Slack delivery. Schema/evidence validity does not establish factual quality or sales accuracy."
+    },
+    {
+      "source_run": "eval\\results\\heldout\\connection-recovery-20261206T175542921159Z",
+      "source_manifest_sha256": "fd6dbbefb8bea0f793a78768ed79cf453c33e315c86a25c34653859cd63c043c",
+      "assessments_sha256": "989ffa99a7c232dfa3cc6740f594bab581b2a90f641e5ae0f328788099c29fd6",
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "prompt_version": "sales-assessment-v1",
+      "validation_version": "event-evidence-v2",
+      "accounts": 40,
+      "model_assessments": 17,
+      "gate_skipped_accounts": 23,
+      "provider_attempts": 17,
+      "valid_assessments": 17,
+      "valid_output_rate": 1.0,
+      "drafts_generated": 7,
+      "failed_assessments": 0,
+      "failure_counts": {},
+      "latency_samples": 17,
+      "median_api_seconds": 1.03,
+      "p95_api_seconds": 1.516,
+      "latency_scope": "Recorded API response latency, including client retry waits; failed calls without recorded latency are excluded from latency statistics but included in failure counts.",
+      "human_time_savings": null,
+      "limitations": "Small synthetic batch; API latency excludes human review, live CRM reads, task creation and Slack delivery. Schema/evidence validity does not establish factual quality or sales accuracy."
+    }
+  ]
+}

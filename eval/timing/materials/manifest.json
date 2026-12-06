@@ -1,0 +1,8 @@
+{
+  "preparation_run": "eval/timing/generated",
+  "rate_limit_recovery": "eval/timing/preparation_recovery.jsonl",
+  "recovered_assessments": 7,
+  "originals_preserved": true,
+  "manual_trials_have_no_agent_predictions": true,
+  "real_measurements_recorded": 0
+}

@@ -1,0 +1,5 @@
+{
+  "original_run": "eval\\results\\heldout\\20261206T093005356993Z",
+  "reason": "All 17 model assessments in the original run failed to connect. Recovery rerun with identical case and label bytes, catalog, policy, model, provider, prompt and validator version; no tuning.",
+  "original_preserved": true
+}

@@ -1,0 +1,12 @@
+{
+  "full": {
+    "scored": false,
+    "reason": "human_labels_not_provided",
+    "precision": null,
+    "recall": null,
+    "cases": 20,
+    "predicted_positives": 0,
+    "needs_context": 2,
+    "withheld": 7
+  }
+}

@@ -3,11 +3,12 @@
 A GTM agent that turns product-usage events into HubSpot sales tasks, account
 briefs, and outreach drafts, with a human review step in Slack.
 
-**Python 3.12 ? FastAPI ? PostgreSQL ? SQLAlchemy/Alembic ? HubSpot API ? Slack API ? Gemini/OpenAI**
+**Python 3.12 | FastAPI | PostgreSQL | SQLAlchemy/Alembic | HubSpot API | Slack API | Gemini/OpenAI**
 
-The live Gemini ? HubSpot ? Slack workflow has been exercised, including
-Approve, Edit, and Reject. Evaluation tooling is implemented; precision, recall,
-and preparation-time improvements have not yet been measured.
+The live Gemini -> HubSpot -> Slack workflow has been exercised, including
+Approve, Edit, and Reject. Synthetic classification agreement, automated API latency,
+and output validity have been measured. Reference labels were AI-authored; these
+results do not establish independent human accuracy or human preparation-time savings.
 
 ## How it works
 
@@ -101,16 +102,34 @@ existing-demo recordings, recovery, and what to show.
 | --- | --- |
 | Gemini assessment and associated HubSpot task | Verified live; rerun reused the saved task ID |
 | Slack Approve / Edit / Reject and CRM writeback | User confirmed all three outcomes live |
-| Regression suite | 140 tests passed at the latest full run |
+| Regression suite | 148 tests passed at the latest full run; 3 additional benchmark tests pass |
 | Evaluation inputs | 20 development + 40 held-out synthetic account snapshots |
-| Precision and recall | Unscored; human labels and frozen held-out run pending |
-| Preparation time | 20 timing tasks assigned; no measurements recorded |
+| Synthetic held-out label agreement | Full flow: 85.7% precision, 100% recall on 40 accounts with AI-authored labels |
+| Automated API latency | Recovery run: 1.03 s median, 1.516 s p95 across 17 model assessments |
+| Valid model outputs | Recovery run: 17/17; original run: 0/17 due to connection failures |
+| Human preparation time | Study incomplete; partial timings are not used for time-saving claims |
 
 The [evaluation guide](eval/README.md) explains labeling, frozen evaluation,
 factual review, and timing. Saved unscored baselines live under `eval/results/dev/`;
-timing inputs and assignments live under `eval/timing/`. Prediction counts are
+timing inputs and partial records live under `eval/timing/`. Prediction counts are
 not accuracy measurements. Synthetic cases share scenario families and cannot
 establish broad real-world sales effectiveness.
+
+### Automated benchmark
+
+Summarize existing evaluation logs without making new API calls:
+
+```powershell
+uv run python -m scripts.benchmark --run eval/results/heldout/20261206T093005356993Z --run eval/results/heldout/connection-recovery-20261206T175542921159Z
+```
+
+Reports under `eval/benchmarks/` retain each run separately, including failures,
+gate-skipped accounts, valid-output rate, API attempt counts, and median/p95 recorded
+API latency. Failed calls without recorded latency remain in the failure counts.
+This is a small synthetic API benchmark, not end-to-end CRM/Slack latency, factual
+quality, or human preparation-time savings. The recovery run followed an all-failed
+connection attempt; both remain visible. The incomplete human timing study is
+preserved but excluded from performance claims.
 
 Model text still needs human factual review. HubSpot last-contacted suppression
 uses a recorded summary, not an exhaustive outbound history. CRM writeback runs

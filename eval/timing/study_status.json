@@ -1,0 +1,8 @@
+{
+  "status": "incomplete_not_used_for_claims",
+  "reason": "User chose automated API latency/output-validity benchmarking instead of continuing human timing.",
+  "original_records_preserved": true,
+  "recorded_trials": 3,
+  "human_time_savings_established": false,
+  "automated_report": "eval/benchmarks/20261206T202728847917Z.json"
+}

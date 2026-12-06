@@ -1,0 +1,138 @@
+Trial: trial_016 | Condition: assisted
+
+Read only AFTER starting the timer. Check all facts and prepare final work.
+
+PRODUCT CATALOG
+{
+  "product": "WorkspaceFlow",
+  "fictional": true,
+  "plans": {
+    "free": {
+      "name": "Free",
+      "accepted_member_limit": 3,
+      "exports_per_calendar_month": 10
+    },
+    "team": {
+      "name": "Team",
+      "accepted_member_limit": 20,
+      "exports_per_calendar_month": 100
+    }
+  }
+}
+
+ACCOUNT, EVENTS AND CRM SNAPSHOT
+{
+  "account": {
+    "baseline_accepted_members": 3,
+    "baseline_at": "2026-12-01T00:00:00Z",
+    "baseline_pending_invite_ids": [],
+    "hubspot_company_id": "company_timing_077",
+    "hubspot_contact_id": "contact_timing_077",
+    "hubspot_owner_id": "owner_demo",
+    "id": "eval_timing_077",
+    "name": "Fictional Studio 1164",
+    "plan": "free"
+  },
+  "as_of": "2026-12-06T18:00:00Z",
+  "case_id": "timing_077",
+  "crm_snapshot": {
+    "company": {
+      "id": "company_timing_077",
+      "properties": {
+        "name": "Fictional Studio 1164"
+      }
+    },
+    "contact": {
+      "id": "contact_timing_077",
+      "properties": {
+        "email": "alex-timing_077@example.com",
+        "firstname": "Alex"
+      }
+    },
+    "deals": [],
+    "fetched_at": "2026-12-06T18:00:00Z",
+    "notes": [],
+    "outreach": [
+      {
+        "id": "outreach_timing_077",
+        "occurred_at": "2026-12-04T18:00:00Z",
+        "type": "sales_email"
+      }
+    ],
+    "owner": {
+      "archived": false,
+      "id": "owner_demo",
+      "userId": 1
+    },
+    "tasks": []
+  },
+  "events": [
+    {
+      "account_id": "eval_timing_077",
+      "event_id": "eval_timing_077_evt_03",
+      "event_type": "plan_limit_hit",
+      "occurred_at": "2026-12-03T16:00:00Z",
+      "properties": {
+        "feature": "exports",
+        "limit": 10,
+        "period": "calendar_month"
+      },
+      "user_id": "eval_timing_077_user_1"
+    },
+    {
+      "account_id": "eval_timing_077",
+      "event_id": "eval_timing_077_evt_02",
+      "event_type": "plan_limit_hit",
+      "occurred_at": "2026-12-04T04:00:00Z",
+      "properties": {
+        "feature": "exports",
+        "limit": 10,
+        "period": "calendar_month"
+      },
+      "user_id": "eval_timing_077_user_1"
+    },
+    {
+      "account_id": "eval_timing_077",
+      "event_id": "eval_timing_077_evt_01",
+      "event_type": "plan_limit_hit",
+      "occurred_at": "2026-12-04T17:00:00Z",
+      "properties": {
+        "feature": "exports",
+        "limit": 10,
+        "period": "calendar_month"
+      },
+      "user_id": "eval_timing_077_user_1"
+    },
+    {
+      "account_id": "eval_timing_077",
+      "event_id": "eval_timing_077_evt_00",
+      "event_type": "plan_limit_hit",
+      "occurred_at": "2026-12-05T06:00:00Z",
+      "properties": {
+        "feature": "exports",
+        "limit": 10,
+        "period": "calendar_month"
+      },
+      "user_id": "eval_timing_077_user_1"
+    },
+    {
+      "account_id": "eval_timing_077",
+      "event_id": "eval_timing_077_evt_04",
+      "event_type": "feature_used",
+      "occurred_at": "2026-12-05T18:00:00Z",
+      "properties": {
+        "feature": "exports"
+      },
+      "user_id": "eval_timing_077_user_2"
+    }
+  ],
+  "source": "synthetic"
+}
+
+AGENT ASSISTANCE - VERIFY BEFORE USE
+{
+  "state": "suppressed",
+  "reason": "recent_outreach"
+}
+
+Save your final decision/brief/draft in eval/timing/work/trial_016.txt before stopping the timer.

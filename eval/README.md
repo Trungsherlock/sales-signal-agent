@@ -116,6 +116,11 @@ alongside the results. Report where any gain comes from: CRM gates or LLM assess
 
 ## Record preparation time
 
+The human timing study is currently incomplete and is not used for performance
+claims. Its original assignments and partial records remain preserved. For the
+current portfolio, use the automated benchmark below instead of claiming human
+time savings. The following procedure remains as a reference for a future study.
+
 Use separate accounts to avoid repeating accounts already studied during labeling.
 The timing generator writes 20 new synthetic accounts without changing either
 evaluation split. It refuses to overwrite existing timing cases.
@@ -174,3 +179,23 @@ savings, and percentage reduction between condition medians. It withholds median
 until all 20 tasks are recorded. Disclose author-run status, prior exposure, sample
 size, synthetic/shared scenario families, matching limitations, and observed
 quality/factual failures. Report actual results even when they miss the targets.
+
+## Automated API benchmark
+
+```powershell
+uv run python -m scripts.benchmark --run eval/results/heldout/20261206T093005356993Z --run eval/results/heldout/connection-recovery-20261206T175542921159Z
+```
+
+This reads existing logs and makes no API calls. Each source run is reported
+separately with a manifest/output hash, account and gated-candidate counts,
+provider attempts, validation success/failure counts, valid-output rate, and
+median/p95 recorded API seconds. P95 uses the nearest-rank method. Gate-skipped
+accounts are not counted as successful model calls. Failures lacking recorded
+latency are excluded only from latency percentiles, not failure rates.
+
+The successful recovery run has 17/17 valid assessments, 1.03-second median API
+latency and 1.516-second p95. The original run has 17 connection failures; it is
+included explicitly. These are descriptive results from small synthetic batches,
+not a general service-level guarantee. Schema/evidence validity is not factual
+quality. Human time savings are null in the report; live CRM/Slack work and human
+review are outside this latency measurement.

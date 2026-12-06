@@ -1,0 +1,107 @@
+Trial: trial_007 | Condition: manual
+
+Read only AFTER starting the timer. Check all facts and prepare final work.
+
+PRODUCT CATALOG
+{
+  "product": "WorkspaceFlow",
+  "fictional": true,
+  "plans": {
+    "free": {
+      "name": "Free",
+      "accepted_member_limit": 3,
+      "exports_per_calendar_month": 10
+    },
+    "team": {
+      "name": "Team",
+      "accepted_member_limit": 20,
+      "exports_per_calendar_month": 100
+    }
+  }
+}
+
+ACCOUNT, EVENTS AND CRM SNAPSHOT
+{
+  "account": {
+    "baseline_accepted_members": 3,
+    "baseline_at": "2026-12-01T00:00:00Z",
+    "baseline_pending_invite_ids": [],
+    "hubspot_company_id": "company_timing_071",
+    "hubspot_contact_id": "contact_timing_071",
+    "hubspot_owner_id": "owner_demo",
+    "id": "eval_timing_071",
+    "name": "Fictional Studio 3875",
+    "plan": "free"
+  },
+  "as_of": "2026-12-06T18:00:00Z",
+  "case_id": "timing_071",
+  "crm_snapshot": {
+    "company": {
+      "id": "company_timing_071",
+      "properties": {
+        "name": "Fictional Studio 3875"
+      }
+    },
+    "contact": {
+      "id": "contact_timing_071",
+      "properties": {
+        "email": "alex-timing_071@example.com",
+        "firstname": "Alex"
+      }
+    },
+    "deals": [],
+    "fetched_at": "2026-12-06T18:00:00Z",
+    "notes": [
+      {
+        "body": "Contact requested no upgrade pitches until January 2027 while resolving a billing dispute.",
+        "id": "note_timing_071"
+      }
+    ],
+    "outreach": [],
+    "owner": {
+      "archived": false,
+      "id": "owner_demo",
+      "userId": 1
+    },
+    "tasks": []
+  },
+  "events": [
+    {
+      "account_id": "eval_timing_071",
+      "event_id": "eval_timing_071_evt_01",
+      "event_type": "plan_limit_hit",
+      "occurred_at": "2026-12-04T17:00:00Z",
+      "properties": {
+        "feature": "exports",
+        "limit": 10,
+        "period": "calendar_month"
+      },
+      "user_id": "eval_timing_071_user_1"
+    },
+    {
+      "account_id": "eval_timing_071",
+      "event_id": "eval_timing_071_evt_00",
+      "event_type": "plan_limit_hit",
+      "occurred_at": "2026-12-05T05:00:00Z",
+      "properties": {
+        "feature": "exports",
+        "limit": 10,
+        "period": "calendar_month"
+      },
+      "user_id": "eval_timing_071_user_1"
+    },
+    {
+      "account_id": "eval_timing_071",
+      "event_id": "eval_timing_071_evt_02",
+      "event_type": "feature_used",
+      "occurred_at": "2026-12-05T18:00:00Z",
+      "properties": {
+        "feature": "exports"
+      },
+      "user_id": "eval_timing_071_user_2"
+    }
+  ],
+  "source": "synthetic"
+}
+
+Save your final decision/brief/draft in eval/timing/work/trial_007.txt before stopping the timer.
