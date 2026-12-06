@@ -5,7 +5,8 @@ context. It ingests events, detects expansion signals, suppresses redundant
 outreach, and saves evidence-backed account decisions. Integration checks exercise
 HubSpot tasks and signed Slack button/modal callbacks.
 
-LLM generation and persistent outreach review are not implemented. No precision,
+Opt-in Gemini or OpenAI generation creates a brief and outreach draft in a HubSpot review task.
+Persistent Slack outreach review is not implemented. No precision,
 recall, or preparation-time improvements have been measured.
 
 ## Run locally with Docker
@@ -157,8 +158,9 @@ uv run python -m app.worker --once --as-of 2026-12-06T18:00:00Z --account acct_n
 For the seeded data, Northstar returns `candidate / eligible_for_assessment`.
 The comparison returns `suppressed / existing_open_task`. Both usage signals
 become one account decision. The worker saves facts, evidence IDs, the retrieved CRM
-snapshot, and gate outcomes in `signal_runs`; it does not create a sales task,
-write a draft, or send a Slack message. Run the evaluation in Docker:
+snapshot, and gate outcomes in `signal_runs`. Creating a task and draft requires
+the explicit generation flag described below. This command sends no Slack messages.
+Run the evaluation in Docker:
 
 ```powershell
 docker compose exec worker python -m app.worker --once --as-of 2026-12-06T18:00:00Z
@@ -200,6 +202,64 @@ Without labels, precision and recall are explicitly unscored. With complete
 labels, the script reports TP/FP/FN/TN and includes opportunities missed by the
 candidate rules in recall. The development command refuses held-out filenames to keep
 those cases separate from development. No LLM qualification gain is claimed by these two baselines.
+
+## Generate a review task
+
+For Gemini, get an API key from [Google AI Studio](https://aistudio.google.com/apikey)
+and set these values in `.env`:
+
+```env
+LLM_PROVIDER=gemini
+LLM_API_KEY=your-gemini-api-key
+LLM_MODEL=gemini-3.5-flash-lite
+```
+
+Gemini uses Google's [OpenAI-compatible endpoint](https://ai.google.dev/gemini-api/docs/openai#structured-output)
+with the same schema and local validation. To use OpenAI instead, set
+`LLM_PROVIDER=openai`, `LLM_MODEL=gpt-4.1-mini`, and an OpenAI API key.
+If `LLM_PROVIDER` is omitted, it defaults to `openai` for existing setups.
+`LLM_EFFORT` applies only to supported OpenAI reasoning models; Gemini uses its default thinking.
+The model must support structured output. API usage is subject to the provider's
+pricing and quotas. Existing HubSpot mappings and seeded events
+must be ready. Run:
+
+```powershell
+uv run python -m app.worker --once --generate --account acct_northstar --as-of 2026-12-06T18:00:00Z
+```
+
+One structured request includes account facts, event evidence, the catalog, and
+current CRM context. A valid `recommend_review` creates one open task assigned to
+the mapped owner and associated with the company and contact. Its body contains
+the brief, source event IDs, subject, email draft, and a human-review notice.
+No email is sent. A `suppressed` or `needs_context` assessment creates no task.
+Invalid fields, unknown evidence IDs, refusals, truncation, and request failures
+are withheld. Evidence-ID validation does not prove every sentence is factual;
+a person still needs to inspect the draft.
+
+`recommendations` stores the assessment, model, prompt version, timing/token usage,
+and task ID. `signal_runs.facts.generation` stores the exact prompt, input snapshot,
+and returned output for inspection. Ordinary reruns return the saved task ID without
+another model call or task create. The account is reserved before external calls
+so concurrent runs and interrupted creates cannot blindly create duplicate tasks.
+Generation has a 60-second request timeout; HubSpot calls have a 10-second timeout.
+There are no automatic retries or repair calls.
+
+If a run is withheld or interrupted, inspect its `generation_status` and
+`generation_error` in `recommendations`, plus the saved generation output. The
+reservation intentionally blocks automatic repeats: pending/failed generation
+returns `generation_needs_inspection`, while a validated draft awaiting task delivery
+or review returns `awaiting_review`.
+For a pending/uncertain task create, inspect HubSpot using the saved `SSA-REC-...`
+marker before any manual recovery. If the task exists, save its ID on that same
+recommendation; do not clear the reservation and create another task blindly.
+Slack approval/edit/rejection and decision writeback are not connected yet.
+
+For Docker, rebuild after code or environment changes, then run the same command:
+
+```powershell
+docker compose up --build -d --wait
+docker compose exec worker python -m app.worker --once --generate --account acct_northstar --as-of 2026-12-06T18:00:00Z
+```
 
 ## Tests
 

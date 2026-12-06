@@ -4,6 +4,7 @@ import argparse
 import json
 import logging
 import signal
+from contextlib import ExitStack
 from datetime import UTC, datetime
 from threading import Event
 
@@ -14,10 +15,12 @@ from sqlalchemy.orm import Session
 from app.config import get_settings
 from app.db import check_database, make_engine
 from app.integrations.hubspot import HubSpotClient
+from app.integrations.llm import LLMClient
 from app.models import Account, Recommendation, SignalRun
 from app.models import Event as ProductEvent
 from app.services.facts import iso, utc
 from app.services.gates import evaluate_account
+from app.services.recommendations import generate_recommendation
 from app.services.signals import load_config
 
 logger = logging.getLogger(__name__)
@@ -27,7 +30,9 @@ def row_dict(record):
     return {column.name: getattr(record, column.name) for column in record.__table__.columns}
 
 
-def run_once(engine, as_of, client=None, account_id=None):
+def run_once(engine, as_of, client=None, account_id=None, llm=None):
+    if llm and not client:
+        raise ValueError("HubSpot must be configured before generating recommendations.")
     catalog, policy = load_config()
     with Session(engine) as session:
         query = select(Account).order_by(Account.id)
@@ -88,6 +93,10 @@ def run_once(engine, as_of, client=None, account_id=None):
             session.add(run)
             session.flush()
             result["signal_run_id"] = str(run.id)
+        if result["state"] == "candidate" and llm:
+            result.update(
+                generate_recommendation(engine, result, account, events, catalog, llm, client)
+            )
         results.append(result)
     return results
 
@@ -101,7 +110,14 @@ def main() -> None:
         "--as-of", help="Explicit event-time timestamp for reproducible demo replay"
     )
     parser.add_argument("--account", help="Evaluate only this local account ID")
+    parser.add_argument(
+        "--generate",
+        action="store_true",
+        help="Assess candidates with the configured LLM and create a HubSpot review task",
+    )
     args = parser.parse_args()
+    if args.generate and not args.once:
+        parser.error("--generate requires --once")
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     logging.getLogger("httpx").setLevel(logging.WARNING)
     settings = get_settings()
@@ -109,13 +125,31 @@ def main() -> None:
     if args.once:
         try:
             as_of = utc(args.as_of) if args.as_of else datetime.now(UTC)
-            if settings.hubspot_access_token.get_secret_value() and settings.hubspot_api_version:
-                with HubSpotClient(
-                    settings.hubspot_access_token.get_secret_value(), settings.hubspot_api_version
-                ) as client:
-                    results = run_once(engine, as_of, client, args.account)
-            else:
-                results = run_once(engine, as_of, account_id=args.account)
+            with ExitStack() as stack:
+                client = None
+                if (
+                    settings.hubspot_access_token.get_secret_value()
+                    and settings.hubspot_api_version
+                ):
+                    client = stack.enter_context(
+                        HubSpotClient(
+                            settings.hubspot_access_token.get_secret_value(),
+                            settings.hubspot_api_version,
+                        )
+                    )
+                llm = (
+                    stack.enter_context(
+                        LLMClient(
+                            settings.llm_api_key.get_secret_value(),
+                            settings.llm_model,
+                            provider=settings.llm_provider,
+                            effort=settings.llm_effort,
+                        )
+                    )
+                    if args.generate
+                    else None
+                )
+                results = run_once(engine, as_of, client, args.account, llm)
             print(json.dumps(results, indent=2))
         except ValueError as exc:
             logger.error("Evaluation failed: %s", exc)

@@ -14,6 +14,7 @@ infrastructure simply because a table or an earlier plan allows it.
 | M2 - Persistence and ingestion | Complete: six tables, Alembic, authenticated ingestion, duplicate checks; 62 tests passed at implementation |
 | M3 - Demo seed and evaluation inputs | Implemented: live HubSpot mappings, local seed/replay, 20 dev + 40 held-out snapshots; human labels pending |
 | M4 - Rules and context checks | Complete: live candidate/suppression demo, saved signal runs, development scoring command; 84 tests pass |
+| M5 - LLM and HubSpot vertical slice | Implemented: opt-in OpenAI structured assessment, validated briefs/drafts, saved audit inputs/output, associated task creation and ID reuse; live verification pending LLM credentials |
 
 Do not redo M0-M2. Keep existing tests and safeguards. For M1, use the existing
 scripts and [integration notes](integration-notes.md); record actual live results

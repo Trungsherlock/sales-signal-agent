@@ -1,4 +1,5 @@
 from functools import lru_cache
+from typing import Literal
 
 from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -22,6 +23,7 @@ class Settings(BaseSettings):
     slack_team_id: str = ""
     slack_reviewer_ids: str = ""
     llm_api_key: SecretStr = SecretStr("")
+    llm_provider: Literal["openai", "gemini"] = "openai"
     llm_model: str = ""
     llm_effort: str = "medium"
     worker_poll_seconds: int = Field(default=30, gt=0)

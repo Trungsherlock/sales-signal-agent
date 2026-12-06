@@ -16,6 +16,11 @@ def load_config():
 
 
 def history_policy(history: list[dict], as_of, policy):
+    if any(
+        item.get("generation_status") in ("pending", "failed", "refused", "truncated")
+        for item in history
+    ):
+        return "generation_needs_inspection", None
     if any(item.get("review_state") == "awaiting_review" for item in history):
         return "awaiting_review", None
     reviews = [utc(item["reviewed_at"]) for item in history if item.get("reviewed_at")]
