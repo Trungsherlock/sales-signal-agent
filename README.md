@@ -1,8 +1,9 @@
 # Sales Signal Agent
 
 A portfolio project that turns product-usage signals into human-reviewed sales
-recommendations. The current implementation is **M0: application foundation**.
-HubSpot, Slack, event ingestion, and LLM processing are planned in later milestones.
+recommendations. **M0 is complete; M1 setup scripts and a signed Slack callback are
+implemented, with live integration verification pending.**
+Event ingestion, sales reviews, and LLM processing are planned in later milestones.
 No performance results have been measured.
 
 ## Run locally with Docker
@@ -10,7 +11,7 @@ No performance results have been measured.
 Install Docker Desktop with Linux containers and start it. From PowerShell:
 
 ```powershell
-Copy-Item .env.example .env
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 docker compose up --build -d
 docker compose ps
 Invoke-RestMethod http://localhost:8000/healthz
@@ -50,5 +51,27 @@ Integration settings may remain blank until M1. Configure comma-separated Slack
 reviewer IDs in `SLACK_REVIEWER_IDS`. Secrets belong in the ignored `.env` file.
 The product catalog is fictional and contains no pricing.
 
-See [the project plan](Sales_Signal_Agent_Project_Plan.md) and
-[the implementation milestones](IMPLEMENTATION_PLAN.md).
+## M1 integration checks
+
+Follow [the integration setup guide](docs/integration-notes.md) to configure a demo
+HubSpot account, Slack app, and HTTPS tunnel. Keep credentials in `.env`.
+
+```powershell
+uv sync --locked
+uv run python -m scripts.spike_hubspot --list-owners
+uv run python -m scripts.spike_hubspot --owner-id YOUR_OWNER_ID
+uv run python -m scripts.spike_slack --check
+uv run python -m scripts.spike_slack
+```
+
+The HubSpot spike creates/reuses fictional records and verifies an associated task
+update. The Slack spike posts a button; click it and confirm the modal to exercise
+the signed callback. Spike evidence is kept in ignored `.local/` files. These
+commands make live API calls; the tests below do not. M1 needs no LLM API credit.
+
+```powershell
+uv run python -m pytest
+```
+
+See [the project plan](docs/Sales_Signal_Agent_Project_Plan.md) and
+[the implementation milestones](docs/IMPLEMENTATION_PLAN.md).

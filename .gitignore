@@ -11,4 +11,6 @@ __pycache__/
 *.egg-info/
 eval/results/*/raw/
 
-/docs
+.local/
+/docs/*
+!/docs/integration-notes.md
