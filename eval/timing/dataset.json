@@ -1,0 +1,8 @@
+{
+  "dataset_version": "timing-v1",
+  "source": "synthetic",
+  "seed": 20261206,
+  "cases": 20,
+  "labels_generated": false,
+  "limitations": "Separate IDs, shared scenario families; approximate task matching."
+}

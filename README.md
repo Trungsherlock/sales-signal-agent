@@ -194,10 +194,10 @@ Development-only predictions (no CRM/LLM API calls):
 uv run python -m scripts.evaluate --variant rules
 uv run python -m scripts.evaluate --variant rules_gates
 # Once all 20 human development labels are ready:
-uv run python -m scripts.evaluate --variant rules --labels eval/labels_dev.jsonl
+uv run python -m scripts.evaluate --variant rules --labels eval/labels_dev.jsonl --labeling-info eval/labeling_dev.json
 ```
 
-Predictions, metrics, and input hashes are saved in `eval/results/dev/`.
+Predictions, metrics, and input hashes are saved in dated folders under `eval/results/dev/`.
 Without labels, precision and recall are explicitly unscored. With complete
 labels, the script reports TP/FP/FN/TN and includes opportunities missed by the
 candidate rules in recall. The development command refuses held-out filenames to keep
@@ -326,6 +326,36 @@ Uncertain Slack message posts are blocked using `recommendations.slack_delivery_
 Inspect the channel before recovery: if a message exists, save its channel and
 timestamp on that recommendation, then clear the error. Only clear an unresolved
 post without IDs after confirming no message was created; do not blindly repost.
+
+## Measure the results
+
+The evaluator compares `rules`, `rules_gates`, and `full` on the same account snapshots.
+Only `full` calls the configured LLM; it uses the same input builder and validation
+as live generation. All CRM context is frozen in the cases. Evaluation never creates
+HubSpot tasks, Slack messages, or local recommendations. Provider usage and quotas apply.
+
+Create human labels and labeling metadata before viewing predictions. Follow
+[eval/README.md](eval/README.md) for the label format, frozen held-out run, factual
+audit, and timing procedure. Then run a development comparison:
+
+```powershell
+uv run python -m scripts.evaluate --variant all --labels eval/labels_dev.jsonl --labeling-info eval/labeling_dev.json
+```
+
+Each run saves all three confusion matrices and precision/recall in `comparison.json`,
+plus per-case predictions, mismatches, model inputs/output, factual-review templates,
+and dataset/rules/model/prompt provenance. Invalid/refused/truncated model responses
+are withheld and count as negative predictions; rule misses remain in recall.
+Existing output directories are never overwritten. Without human labels, metrics
+stay explicitly unscored. Frozen held-out labels and a recorded Git commit are required
+for `--split heldout`; the commit reference is user-attested, not verified automatically.
+
+Timing uses 20 separate fictional accounts assigned to 10 approximate matched pairs,
+one manual and one assisted task per pair, in randomized order. The terminal timer
+includes final editing. No reviewer sees the same account twice. Summary medians
+are withheld until all assigned tasks are recorded. Generated cases and test fixture
+timings are not measured improvements. Synthetic scenarios and an author-run study
+limit the claims that can be made from the results.
 
 ## Tests
 

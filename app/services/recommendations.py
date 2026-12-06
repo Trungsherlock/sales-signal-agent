@@ -1,6 +1,5 @@
 """Persist an assessment before attempting a single associated CRM task create."""
 
-import json
 from datetime import UTC, datetime, timedelta
 from html import escape
 from uuid import UUID
@@ -16,6 +15,7 @@ from app.integrations.llm import (
     validate_assessment,
 )
 from app.models import Account, Recommendation, SignalRun
+from app.services.assessment import assessment_inputs
 
 
 def task_body(rec):
@@ -56,32 +56,7 @@ def generate_recommendation(engine, result, account, events, catalog, llm, hubsp
                 "existing_task_id": existing.hubspot_task_id,
             }
         run = session.get(SignalRun, UUID(result["signal_run_id"]))
-        inputs = json.loads(
-            json.dumps(
-                {
-                    "account": account,
-                    "facts": result["facts"],
-                    "candidate_reasons": result["candidate_reasons"],
-                    "events": [
-                        {
-                            key: event[key]
-                            for key in (
-                                "event_id",
-                                "user_id",
-                                "event_type",
-                                "occurred_at",
-                                "properties",
-                            )
-                        }
-                        for event in events
-                        if event["event_id"] in result["facts"]["window_event_ids"]
-                    ],
-                    "catalog": catalog,
-                    "crm_snapshot": run.crm_snapshot,
-                },
-                default=lambda value: value.isoformat(),
-            )
-        )
+        inputs = assessment_inputs(account, events, result, catalog, run.crm_snapshot)
         run.facts = {
             **run.facts,
             "generation": {

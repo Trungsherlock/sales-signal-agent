@@ -15,7 +15,8 @@ infrastructure simply because a table or an earlier plan allows it.
 | M3 - Demo seed and evaluation inputs | Implemented: live HubSpot mappings, local seed/replay, 20 dev + 40 held-out snapshots; human labels pending |
 | M4 - Rules and context checks | Complete: live candidate/suppression demo, saved signal runs, development scoring command; 84 tests pass |
 | M5 - LLM and HubSpot vertical slice | Complete: Gemini assessment and associated HubSpot task verified live; rerun reused task ID |
-| M6 - Slack review and CRM writeback | Implemented: saved decisions, edit/reject modals, version/message checks, direct writeback and explicit retry; 131 tests pass; live human interaction verification pending |
+| M6 - Slack review and CRM writeback | Complete: saved decisions, edit/reject modals, version/message checks, direct writeback and retry; user confirmed all three outcomes live |
+| M7 - Measure results | Evaluation and timing tools implemented; 140 tests pass; unscored dev baselines and separate randomized timing tasks saved; human labels, factual audit, frozen held-out run, and real timings pending |
 
 Do not redo M0-M2. Keep existing tests and safeguards. For M1, use the existing
 scripts and [integration notes](integration-notes.md); record actual live results

@@ -154,11 +154,44 @@ def generate(output: Path):
     return metadata
 
 
+def generate_timing(output: Path):
+    """Use separate account IDs so labeling the evaluation set cannot expose timing accounts."""
+    output.mkdir(parents=True, exist_ok=True)
+    path = output / "cases.jsonl"
+    if path.exists():
+        raise ValueError("Timing cases already exist; do not overwrite an active study.")
+    cases = [
+        json.loads(json.dumps(make_case(i)).replace("heldout_", "timing_")) for i in range(60, 80)
+    ]
+    path.write_text(
+        "".join(json.dumps(case, sort_keys=True) + "\n" for case in cases), encoding="utf-8"
+    )
+    metadata = {
+        "dataset_version": "timing-v1",
+        "source": "synthetic",
+        "seed": SEED,
+        "cases": len(cases),
+        "labels_generated": False,
+        "limitations": "Separate IDs, shared scenario families; approximate task matching.",
+    }
+    (output / "dataset.json").write_text(json.dumps(metadata, indent=2) + "\n", encoding="utf-8")
+    return metadata
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, default=Path("eval"))
+    parser.add_argument(
+        "--timing-only", action="store_true", help="Generate separate timing accounts only"
+    )
     args = parser.parse_args()
-    print(json.dumps(generate(args.output), indent=2))
+    try:
+        result = (
+            generate_timing(args.output / "timing") if args.timing_only else generate(args.output)
+        )
+    except (OSError, ValueError) as exc:
+        parser.exit(1, f"Dataset generation failed: {exc}\n")
+    print(json.dumps(result, indent=2))
 
 
 if __name__ == "__main__":
