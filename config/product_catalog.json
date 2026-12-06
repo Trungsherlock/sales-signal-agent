@@ -1,0 +1,8 @@
+{
+  "product": "WorkspaceFlow",
+  "fictional": true,
+  "plans": {
+    "free": {"name": "Free", "accepted_member_limit": 3, "exports_per_calendar_month": 10},
+    "team": {"name": "Team", "accepted_member_limit": 20, "exports_per_calendar_month": 100}
+  }
+}

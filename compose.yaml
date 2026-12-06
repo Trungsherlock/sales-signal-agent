@@ -1,0 +1,48 @@
+name: sales-signal-agent
+
+x-app: &app
+  build: .
+  env_file: .env
+  environment:
+    DATABASE_URL: postgresql+psycopg://sales_signal:sales_signal@db:5432/sales_signal
+    DATABASE_URL_TEST: postgresql+psycopg://sales_signal:sales_signal@db:5432/sales_signal_test
+  depends_on:
+    db:
+      condition: service_healthy
+  init: true
+
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: sales_signal
+      POSTGRES_PASSWORD: sales_signal
+      POSTGRES_DB: sales_signal
+    ports:
+      - "127.0.0.1:55432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sales_signal -d sales_signal"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 10s
+
+  api:
+    <<: *app
+    ports:
+      - "127.0.0.1:8000:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/readyz', timeout=5)"]
+      interval: 10s
+      timeout: 6s
+      retries: 5
+      start_period: 10s
+
+  worker:
+    <<: *app
+    command: ["python", "-m", "app.worker", "--poll"]
+
+volumes:
+  postgres_data:

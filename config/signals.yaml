@@ -1,0 +1,11 @@
+rule_version: "2026-11-v1"
+window_days: 7
+plan_friction:
+  feature: exports
+  min_occasions: 2
+  limit_hit_collapse_minutes: 60
+team_expansion:
+  min_distinct_invites: 3
+  require_over_seat_limit: true
+cooldown_days: 7
+recent_outreach_days: 7
