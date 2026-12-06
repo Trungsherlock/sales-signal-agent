@@ -6,7 +6,7 @@ outreach, and saves evidence-backed account decisions. Integration checks exerci
 HubSpot tasks and signed Slack button/modal callbacks.
 
 Opt-in Gemini or OpenAI generation creates a brief and outreach draft in a HubSpot review task.
-Persistent Slack outreach review is not implemented. No precision,
+Slack supports persistent Approve / Edit / Reject decisions with HubSpot writeback. No precision,
 recall, or preparation-time improvements have been measured.
 
 ## Run locally with Docker
@@ -252,7 +252,7 @@ or review returns `awaiting_review`.
 For a pending/uncertain task create, inspect HubSpot using the saved `SSA-REC-...`
 marker before any manual recovery. If the task exists, save its ID on that same
 recommendation; do not clear the reservation and create another task blindly.
-Slack approval/edit/rejection and decision writeback are not connected yet.
+Slack approval/edit/rejection is available through the review command below.
 
 For Docker, rebuild after code or environment changes, then run the same command:
 
@@ -260,6 +260,72 @@ For Docker, rebuild after code or environment changes, then run the same command
 docker compose up --build -d --wait
 docker compose exec worker python -m app.worker --once --generate --account acct_northstar --as-of 2026-12-06T18:00:00Z
 ```
+
+## Review a draft in Slack
+
+Apply the schema update and rebuild the API before posting a review:
+
+```powershell
+uv run alembic upgrade head
+docker compose up --build -d --wait
+```
+
+Keep the existing Slack credentials and authorized reviewer IDs in `.env`. Add
+`HUBSPOT_PORTAL_ID`, the numeric account ID shown in your HubSpot browser URL.
+The Slack bot needs `chat:write` and must be in `SLACK_CHANNEL_ID`. Enable
+Interactivity in the Slack app and point its Request URL at your API's public HTTPS
+`/v1/slack/interactions` endpoint (use the existing tunnel for local development).
+Both the API and command must use the same database and `.env` settings.
+
+Find the saved recommendation, then post it:
+
+```powershell
+uv run python -m scripts.review list
+uv run python -m scripts.review post --recommendation YOUR_RECOMMENDATION_UUID
+```
+
+This posts the account brief, evidence IDs, subject, email draft, HubSpot account
+link, and **Approve / Edit / Reject** buttons to the configured Slack channel.
+Rerunning `post` reuses the saved message instead of posting another one.
+
+- **Approve** saves the displayed draft as `approved`.
+- **Edit** opens a prefilled subject/draft modal. Submit saves changed text as
+  `edited_approved`, or unchanged text as `approved`. Closing it saves no decision.
+- **Reject** opens a modal with an optional reason, then saves `rejected` on submit.
+
+The signed endpoint checks the workspace and reviewer allowlist. Buttons are tied
+to the saved message and draft version. A conditional database update and the
+unique review-version constraint allow one decision; duplicate clicks and stale
+drafts cannot overwrite it. Original generated text stays on the recommendation;
+the review stores the approved final subject/draft or rejection reason, reviewer,
+and timestamp. Draft editing is limited to a 200-character subject and 3000-character body.
+
+The decision is committed before HubSpot writeback. After acknowledging Slack,
+the API updates the existing task body with the outcome and approved text (or the
+rejection reason), then replaces the Slack buttons with the saved status. It checks
+the task's recommendation marker before overwriting the body and leaves the task's
+status unchanged for manual follow-up. No email is sent.
+
+Inspect delivery results and retry a saved decision explicitly:
+
+```powershell
+uv run python -m scripts.review list
+uv run python -m scripts.review retry --review YOUR_REVIEW_UUID
+```
+
+`reviews.hubspot_synced_at`, `hubspot_error`, and `slack_error` retain delivery
+results across restarts. Retry uses the saved decision and final text; it cannot
+change a review. Already successful HubSpot updates are skipped, while a failed
+or interrupted update can be safely repeated with the same body. Slack status
+updates are also repeatable. Retry exits unsuccessfully if delivery still fails.
+
+Writeback runs in the API process after acknowledgement; restarting it can interrupt
+delivery. There is no background retry service or guaranteed delivery. A decision
+committed just as the callback times out may also need the explicit retry command.
+Uncertain Slack message posts are blocked using `recommendations.slack_delivery_error`.
+Inspect the channel before recovery: if a message exists, save its channel and
+timestamp on that recommendation, then clear the error. Only clear an unresolved
+post without IDs after confirming no message was created; do not blindly repost.
 
 ## Tests
 

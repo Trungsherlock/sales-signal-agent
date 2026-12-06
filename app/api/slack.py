@@ -5,9 +5,10 @@ import re
 import time
 from urllib.parse import parse_qs
 
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, BackgroundTasks, HTTPException, Request
 from fastapi.responses import JSONResponse, Response
 
+from app.api.reviews import handle_review
 from app.integrations.slack import SlackError, verify_signature
 
 router = APIRouter()
@@ -15,7 +16,7 @@ logger = logging.getLogger("uvicorn.error").getChild("slack")
 
 
 @router.post("/v1/slack/interactions")
-async def interactions(request: Request) -> Response:
+async def interactions(request: Request, background_tasks: BackgroundTasks) -> Response:
     settings = request.app.state.settings
     if not (
         settings.slack_signing_secret.get_secret_value()
@@ -51,6 +52,10 @@ async def interactions(request: Request) -> Response:
         or user["id"] not in settings.reviewer_ids
     ):
         raise HTTPException(403, "Reviewer or workspace is not authorized.")
+
+    review_response = await handle_review(request, payload, background_tasks)
+    if review_response is not None:
+        return review_response
 
     if payload.get("type") == "block_actions":
         actions = payload.get("actions")

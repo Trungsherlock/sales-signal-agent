@@ -17,6 +17,7 @@ class Settings(BaseSettings):
     ingest_api_key: SecretStr = SecretStr("")
     hubspot_access_token: SecretStr = SecretStr("")
     hubspot_api_version: str = ""
+    hubspot_portal_id: str = ""
     slack_bot_token: SecretStr = SecretStr("")
     slack_signing_secret: SecretStr = SecretStr("")
     slack_channel_id: str = ""
