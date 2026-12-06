@@ -12,6 +12,10 @@ x-app: &app
   init: true
 
 services:
+  migrate:
+    <<: *app
+    command: ["alembic", "upgrade", "head"]
+
   db:
     image: postgres:16
     environment:
@@ -31,6 +35,11 @@ services:
 
   api:
     <<: *app
+    depends_on:
+      db:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
     ports:
       - "127.0.0.1:8000:8000"
     healthcheck:
@@ -42,6 +51,11 @@ services:
 
   worker:
     <<: *app
+    depends_on:
+      db:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
     command: ["python", "-m", "app.worker", "--poll"]
 
 volumes:

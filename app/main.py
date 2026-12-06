@@ -4,6 +4,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from sqlalchemy.exc import SQLAlchemyError
 
+from app.api.events import router as events_router
 from app.api.slack import router as slack_router
 from app.config import Settings, get_settings
 from app.db import check_database, make_engine
@@ -26,6 +27,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     application = FastAPI(title="Sales Signal Agent", version="0.1.0", lifespan=lifespan)
     application.include_router(slack_router)
+    application.include_router(events_router)
 
     @application.get("/healthz")
     def healthz() -> dict[str, str]:

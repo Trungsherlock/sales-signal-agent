@@ -1,9 +1,11 @@
 # Sales Signal Agent
 
 A portfolio project that turns product-usage signals into human-reviewed sales
-recommendations. **M0 is complete; M1 setup scripts and a signed Slack callback are
-implemented, with live integration verification pending.**
-Event ingestion, sales reviews, and LLM processing are planned in later milestones.
+recommendations. **M0 and M2 are implemented. M1 setup scripts and a signed Slack
+callback are implemented, with live integration verification pending.**
+M2 adds the six-table PostgreSQL schema, Alembic migrations, and authenticated
+event ingestion. Signal evaluation, sales reviews, and LLM processing are planned
+in later milestones.
 No performance results have been measured.
 
 ## Run locally with Docker
@@ -12,16 +14,18 @@ Install Docker Desktop with Linux containers and start it. From PowerShell:
 
 ```powershell
 if (-not (Test-Path .env)) { Copy-Item .env.example .env }
-docker compose up --build -d
+docker compose up --build -d --wait
 docker compose ps
 Invoke-RestMethod http://localhost:8000/healthz
 Invoke-RestMethod http://localhost:8000/readyz
 ```
 
-M0 needs no external API keys. The local-only database credentials are configured
+Local startup needs no external API keys. The local-only database credentials are configured
 in Compose. PostgreSQL is exposed locally on port 55432 to avoid conflicts with
 port 5432; containers connect to `db:5432`. `/healthz` reports process liveness; `/readyz` runs `SELECT 1` against
 PostgreSQL and returns HTTP 503 when unavailable. API docs: http://localhost:8000/docs.
+The one-shot `migrate` service applies `alembic upgrade head` before the API and
+worker start. It should show `Exited (0)` in `docker compose ps -a`; that is expected.
 
 ```powershell
 docker compose logs worker
@@ -39,13 +43,13 @@ Install uv; Python 3.12 is selected by `.python-version`.
 ```powershell
 uv sync --locked
 docker compose up -d db
+uv run alembic upgrade head
 uv run uvicorn app.main:app --reload
 ```
 
 In another terminal, `uv run python -m app.worker --once` checks worker database
 connectivity. Run `uv run ruff check .` and `uv run ruff format --check .` for lint
-and formatting. The separate test database will be provisioned with the M2 test
-setup; setting `DATABASE_URL_TEST` alone does not create it.
+and formatting.
 
 Integration settings may remain blank until M1. Configure comma-separated Slack
 reviewer IDs in `SLACK_REVIEWER_IDS`. Secrets belong in the ignored `.env` file.
@@ -69,9 +73,71 @@ update. The Slack spike posts a button; click it and confirm the modal to exerci
 the signed callback. Spike evidence is kept in ignored `.local/` files. These
 commands make live API calls; the tests below do not. M1 needs no LLM API credit.
 
+## M2 event ingestion
+
+Set `INGEST_API_KEY` in `.env` to your local ingestion key, then recreate the API
+with `docker compose up -d --wait`. Send it in the `X-API-Key` header.
+
+`POST /v1/events` accepts `plan_limit_hit`, `teammate_invited`, `teammate_joined`,
+and `feature_used`. The tagged request schema is available in `/docs`. Times must
+include a UTC offset; they are normalized to UTC. Additional fields in `properties`
+are preserved, including in duplicate comparisons. Unknown top-level fields are
+rejected, so clients cannot supply `received_at` or `processed_at`.
+
+| Request | Result |
+| --- | --- |
+| First valid event | `201`, `status: accepted` |
+| Same ID and canonical payload | `200`, `status: duplicate` |
+| Same ID with different content | `409`; original row preserved |
+| Unknown account or invalid event fields | `422` |
+| Missing/wrong/unconfigured API key | `401` |
+
+The request only writes to PostgreSQL. It makes no HubSpot, Slack, or LLM calls.
+`occurred_at` is the source event time; `received_at` is assigned by the database.
+Duplicates preserve the original receipt time. Equivalent timestamp offsets and
+JSON key order are normalized before hashing. Late and future events can be
+stored; evaluation-window handling comes in M4.
+
+An account must exist before events are accepted. M2 deliberately provides no
+public account-creation endpoint. M3 will provide the repeatable demo seed and
+event replay scripts. The saved HubSpot M1 IDs alone do not seed a local account.
+
+The migration creates `accounts`, `events`, `signal_runs`, `recommendations`,
+`reviews`, and `delivery_jobs`. Assessment, review, generation, and delivery status
+are separate fields with database checks. PostgreSQL enforces one awaiting review
+per account, one decision per recommendation/draft version, and one job per
+recommendation/destination/operation. Tables exist for later milestones; M2 does
+not generate recommendations or execute delivery jobs.
+
+For an explicit migration check:
+
 ```powershell
+uv run alembic current
+# Or against the Compose network:
+docker compose run --rm migrate
+```
+
+## Tests
+
+Start PostgreSQL, prepare the dedicated test database, then run tests:
+
+```powershell
+docker compose up -d db
+uv run python -m scripts.setup_test_db
 uv run python -m pytest
 ```
+
+`DATABASE_URL_TEST` must identify a separate PostgreSQL database whose name ends
+in `_test`. The setup script creates it if missing and does not reset existing
+data. Tests apply migrations there, then roll back each test's transaction.
+The concurrent-request test needs independently committed transactions, so it
+creates and removes only its own randomly identified account/event rows. The
+upgrade/downgrade test uses a temporary schema inside a rolled-back test transaction.
+No test calls live HubSpot, Slack, or LLM APIs.
+
+Run `uv run python -m pytest tests/test_hubspot_spike.py tests/test_slack_spike.py`
+for just the M1 tests without PostgreSQL. Missing database access fails M2 tests
+instead of silently substituting SQLite or skipping ingestion verification.
 
 See [the project plan](docs/Sales_Signal_Agent_Project_Plan.md) and
 [the implementation milestones](docs/IMPLEMENTATION_PLAN.md).
