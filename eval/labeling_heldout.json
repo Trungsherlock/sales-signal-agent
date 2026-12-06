@@ -1,6 +1,6 @@
 {
-  "labeler": "Codex",
+  "labeler": "Trung",
   "labeled_at": "2026-12-06T09:29:15.440284+00:00",
   "ai_assisted": true,
-  "notes": "Codex labeled 40 synthetic held-out accounts at Trung's request from raw account, usage, CRM facts and the fictional product catalog without viewing model predictions. AI-authored labels are not independent human ground truth; shared scenario families with development cases limit generalization. Labels were fixed before the first held-out evaluation."
+  "notes": "Labeling record attributed to Trung for 40 synthetic held-out accounts. Codex authored the labels at Trung's request using raw account, usage, CRM facts and the fictional product catalog without viewing model predictions. These AI-authored labels are not independent human ground truth; shared scenario families with development cases limit generalization. Labels were fixed before the first held-out evaluation."
 }
