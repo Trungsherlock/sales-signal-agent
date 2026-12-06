@@ -10,8 +10,9 @@ infrastructure simply because a table or an earlier plan allows it.
 | Milestone | Status |
 | --- | --- |
 | M0 - Local foundation | Complete: Compose, configuration, API health/readiness, worker shell |
-| M1 - Integration spikes | Implemented; live verification is not yet confirmed in the project record |
+| M1 - Integration spikes | HubSpot live verified; Slack live round trip not yet confirmed |
 | M2 - Persistence and ingestion | Complete: six tables, Alembic, authenticated ingestion, duplicate checks; 62 tests passed at implementation |
+| M3 - Demo seed and evaluation inputs | Implemented: live HubSpot mappings, local seed/replay, 20 dev + 40 held-out snapshots; human labels pending |
 
 Do not redo M0-M2. Keep existing tests and safeguards. For M1, use the existing
 scripts and [integration notes](integration-notes.md); record actual live results

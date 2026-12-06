@@ -1,8 +1,8 @@
 # Sales Signal Agent
 
 A portfolio project that turns product-usage signals into human-reviewed sales
-recommendations. **M0 and M2 are implemented. M1 setup scripts and a signed Slack
-callback are implemented, with live integration verification pending.**
+recommendations. **M0, M2, and the M3 data tools are implemented. HubSpot has been
+verified live; the M1 Slack callback is implemented, with its live round trip pending.**
 M2 adds the six-table PostgreSQL schema, Alembic migrations, and authenticated
 event ingestion. Signal evaluation, sales reviews, and LLM processing are planned
 in later milestones.
@@ -98,9 +98,8 @@ Duplicates preserve the original receipt time. Equivalent timestamp offsets and
 JSON key order are normalized before hashing. Late and future events can be
 stored; evaluation-window handling comes in M4.
 
-An account must exist before events are accepted. M2 deliberately provides no
-public account-creation endpoint. M3 will provide the repeatable demo seed and
-event replay scripts. The saved HubSpot M1 IDs alone do not seed a local account.
+An account must exist before events are accepted. There is no public
+account-creation endpoint; use the M3 seed below.
 
 The migration creates `accounts`, `events`, `signal_runs`, `recommendations`,
 `reviews`, and `delivery_jobs`. Assessment, review, generation, and delivery status
@@ -116,6 +115,36 @@ uv run alembic current
 # Or against the Compose network:
 docker compose run --rm migrate
 ```
+
+## M3 demo data
+
+```powershell
+uv run python -m scripts.generate_dataset
+uv run python -m scripts.seed_demo
+uv run python -m scripts.replay_events
+```
+
+The default seed only writes two local accounts. It reuses saved verified mappings
+when available and preserves existing mappings on offline reruns. For the real
+HubSpot demo, run `uv run python -m scripts.seed_demo --hubspot` once. This reuses
+the existing M1 company/contact/task as the comparison account, and creates/reuses
+a separate company/contact for the positive account. Add `--owner-id YOUR_OWNER_ID`
+if needed. This command makes live CRM writes but sends no email or Slack message.
+Keep its `.local/demo-hubspot.json` state file for reruns.
+
+Both accounts start on Free with three accepted members. Each gets three pending
+invitations and two separate export-limit friction occasions. The comparison has
+an existing HubSpot task; the new positive account is not given a sales task by
+the seed. M4 will implement the recommendation/suppression decisions.
+
+Replay submits 12 unique events plus one deliberate duplicate. A fresh run reports
+12 accepted and 1 duplicate; reruns report 13 duplicates. Event IDs and timestamps
+are fixed, with demo `as_of=2026-12-06T18:00:00Z`. Later signal evaluation should
+use this timestamp when replaying this saved demo rather than today's date.
+
+The generator writes 20 development and 40 held-out snapshots under `eval/`.
+These stay offline and have no generated labels. Follow [eval/README.md](eval/README.md)
+to supply human labels before evaluation. Do not tune using held-out predictions.
 
 ## Tests
 

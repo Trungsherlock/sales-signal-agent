@@ -1,0 +1,9 @@
+{
+  "dataset_version": "m3-v1",
+  "seed": 20261206,
+  "as_of": "2026-12-06T18:00:00Z",
+  "development_cases": 20,
+  "heldout_cases": 40,
+  "labels_generated": false,
+  "limitations": "Synthetic cases share scenario families; not real sales evidence."
+}
