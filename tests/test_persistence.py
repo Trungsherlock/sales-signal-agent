@@ -42,7 +42,7 @@ def recommendation(db_session):
 
 
 def test_only_one_awaiting_review_per_account(db_session, recommendation):
-    # §14: Database prevents competing open recommendations.
+    # Database prevents competing open recommendations.
     assert recommendation.marker == f"SSA-REC-{recommendation.id}"
     with pytest.raises(IntegrityError), db_session.begin_nested():
         db_session.add(
@@ -74,7 +74,7 @@ def test_only_one_awaiting_review_per_account(db_session, recommendation):
 
 
 def test_one_terminal_review_per_draft_version(db_session, recommendation):
-    # §14: Database is the second safety net for double-clicks/old versions.
+    # Database is the second safety net for double-clicks/old versions.
     values = {
         "recommendation_id": recommendation.id,
         "draft_version": 1,

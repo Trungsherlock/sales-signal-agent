@@ -1,12 +1,12 @@
 # Sales Signal Agent
 
-A portfolio project that turns product-usage signals into human-reviewed sales
-recommendations. **M0, M2, and the M3 data tools are implemented. HubSpot has been
-verified live; the M1 Slack callback is implemented, with its live round trip pending.**
-M2 adds the six-table PostgreSQL schema, Alembic migrations, and authenticated
-event ingestion. Signal evaluation, sales reviews, and LLM processing are planned
-in later milestones.
-No performance results have been measured.
+A Python/FastAPI service that evaluates product-usage signals with HubSpot account
+context. It ingests events, detects expansion signals, suppresses redundant
+outreach, and saves evidence-backed account decisions. Integration checks exercise
+HubSpot tasks and signed Slack button/modal callbacks.
+
+LLM generation and persistent outreach review are not implemented. No precision,
+recall, or preparation-time improvements have been measured.
 
 ## Run locally with Docker
 
@@ -32,8 +32,8 @@ docker compose logs worker
 docker compose down
 ```
 
-The worker currently checks database connectivity on each polling cycle. It does
-not process events or contact external services yet. PostgreSQL data persists in
+The Compose worker checks database connectivity on each polling cycle. Run the
+one-shot command below for account evaluation. PostgreSQL data persists in
 a named Docker volume when containers are stopped.
 
 ## Python development
@@ -47,15 +47,15 @@ uv run alembic upgrade head
 uv run uvicorn app.main:app --reload
 ```
 
-In another terminal, `uv run python -m app.worker --once` checks worker database
-connectivity. Run `uv run ruff check .` and `uv run ruff format --check .` for lint
+In another terminal, `uv run python -m app.worker --once` evaluates local accounts
+against current HubSpot context. Run `uv run ruff check .` and `uv run ruff format --check .` for lint
 and formatting.
 
-Integration settings may remain blank until M1. Configure comma-separated Slack
+Configure credentials before running integration checks. Configure comma-separated Slack
 reviewer IDs in `SLACK_REVIEWER_IDS`. Secrets belong in the ignored `.env` file.
 The product catalog is fictional and contains no pricing.
 
-## M1 integration checks
+## Integration checks
 
 Follow [the integration setup guide](docs/integration-notes.md) to configure a demo
 HubSpot account, Slack app, and HTTPS tunnel. Keep credentials in `.env`.
@@ -71,9 +71,9 @@ uv run python -m scripts.spike_slack
 The HubSpot spike creates/reuses fictional records and verifies an associated task
 update. The Slack spike posts a button; click it and confirm the modal to exercise
 the signed callback. Spike evidence is kept in ignored `.local/` files. These
-commands make live API calls; the tests below do not. M1 needs no LLM API credit.
+commands make live API calls; the tests below do not. Integration checks need no LLM API credit.
 
-## M2 event ingestion
+## Event ingestion
 
 Set `INGEST_API_KEY` in `.env` to your local ingestion key, then recreate the API
 with `docker compose up -d --wait`. Send it in the `X-API-Key` header.
@@ -96,16 +96,16 @@ The request only writes to PostgreSQL. It makes no HubSpot, Slack, or LLM calls.
 `occurred_at` is the source event time; `received_at` is assigned by the database.
 Duplicates preserve the original receipt time. Equivalent timestamp offsets and
 JSON key order are normalized before hashing. Late and future events can be
-stored; evaluation-window handling comes in M4.
+stored; signal evaluation applies event-time windows.
 
 An account must exist before events are accepted. There is no public
-account-creation endpoint; use the M3 seed below.
+account-creation endpoint; use the demo seed below.
 
 The migration creates `accounts`, `events`, `signal_runs`, `recommendations`,
 `reviews`, and `delivery_jobs`. Assessment, review, generation, and delivery status
 are separate fields with database checks. PostgreSQL enforces one awaiting review
 per account, one decision per recommendation/draft version, and one job per
-recommendation/destination/operation. Tables exist for later milestones; M2 does
+recommendation/destination/operation. The worker currently records signal decisions; it does
 not generate recommendations or execute delivery jobs.
 
 For an explicit migration check:
@@ -116,7 +116,7 @@ uv run alembic current
 docker compose run --rm migrate
 ```
 
-## M3 demo data
+## Demo data
 
 ```powershell
 uv run python -m scripts.generate_dataset
@@ -127,7 +127,7 @@ uv run python -m scripts.replay_events
 The default seed only writes two local accounts. It reuses saved verified mappings
 when available and preserves existing mappings on offline reruns. For the real
 HubSpot demo, run `uv run python -m scripts.seed_demo --hubspot` once. This reuses
-the existing M1 company/contact/task as the comparison account, and creates/reuses
+the integration-check company/contact/task as the comparison account, and creates/reuses
 a separate company/contact for the positive account. Add `--owner-id YOUR_OWNER_ID`
 if needed. This command makes live CRM writes but sends no email or Slack message.
 Keep its `.local/demo-hubspot.json` state file for reruns.
@@ -135,16 +135,71 @@ Keep its `.local/demo-hubspot.json` state file for reruns.
 Both accounts start on Free with three accepted members. Each gets three pending
 invitations and two separate export-limit friction occasions. The comparison has
 an existing HubSpot task; the new positive account is not given a sales task by
-the seed. M4 will implement the recommendation/suppression decisions.
+the seed. The signal worker evaluates recommendation eligibility and suppression.
 
 Replay submits 12 unique events plus one deliberate duplicate. A fresh run reports
 12 accepted and 1 duplicate; reruns report 13 duplicates. Event IDs and timestamps
-are fixed, with demo `as_of=2026-12-06T18:00:00Z`. Later signal evaluation should
+are fixed, with demo `as_of=2026-12-06T18:00:00Z`. Signal evaluation should
 use this timestamp when replaying this saved demo rather than today's date.
 
 The generator writes 20 development and 40 held-out snapshots under `eval/`.
 These stay offline and have no generated labels. Follow [eval/README.md](eval/README.md)
 to supply human labels before evaluation. Do not tune using held-out predictions.
+
+## Signal and context demo
+
+```powershell
+uv run python -m app.worker --once --as-of 2026-12-06T18:00:00Z
+# Evaluate just one seeded account:
+uv run python -m app.worker --once --as-of 2026-12-06T18:00:00Z --account acct_northstar
+```
+
+For the seeded data, Northstar returns `candidate / eligible_for_assessment`.
+The comparison returns `suppressed / existing_open_task`. Both usage signals
+become one account decision. The worker saves facts, evidence IDs, the retrieved CRM
+snapshot, and gate outcomes in `signal_runs`; it does not create a sales task,
+write a draft, or send a Slack message. Run the evaluation in Docker:
+
+```powershell
+docker compose exec worker python -m app.worker --once --as-of 2026-12-06T18:00:00Z
+```
+
+The rules use the 7-day half-open window `[as_of - 7 days, as_of)`, collapse
+same-user/feature limit hits within 60 minutes of the previous hit, and count
+distinct invitations separately from accepted members. Membership is derived
+from the baseline and joins; pending invitations are not described as joined users.
+Policy thresholds live in `config/signals.yaml`.
+
+The worker reads the mapped company/contact/owner and associated tasks, deals,
+and notes, including contact-only associations. Known project tasks are read by
+saved ID. Recent-contact suppression uses the company/contact `notes_last_contacted`
+property, a conservative summary that includes logged calls, meetings, and
+conversations as well as email; it is not proof of all outbound sales activity.
+See [HubSpot's last-contacted definition](https://knowledge.hubspot.com/properties/hubspot-crm-default-company-properties).
+Blank values mean no contact is recorded in that retrieved summary. Failed CRM
+reads or missing mappings withhold delivery as `needs_context`. Deals with an
+unknown closed status are conservatively treated as active.
+
+An awaiting review or a review within the 7-day cooldown blocks another candidate.
+After cooldown only fresh qualifying evidence since the decision counts. A run
+with `--as-of` replays product-event time but reads **current** CRM state; use the
+frozen evaluation snapshots for historical comparisons. `--poll` stays idle apart
+from readiness checks so the demo does not repeatedly fetch the CRM.
+
+Development-only predictions (no CRM/LLM API calls):
+
+```powershell
+uv run python -m scripts.evaluate --variant rules
+uv run python -m scripts.evaluate --variant rules_gates
+# Once all 20 human development labels are ready:
+uv run python -m scripts.evaluate --variant rules --labels eval/labels_dev.jsonl
+```
+
+Predictions, metrics, and input hashes are saved in `eval/results/dev/`.
+Without labels, precision and recall are explicitly unscored. With complete
+labels, the script reports TP/FP/FN/TN and includes opportunities missed by the
+candidate rules in recall. The development command refuses held-out filenames to keep
+those cases separate from development. No LLM qualification gain is claimed by these two baselines.
 
 ## Tests
 
@@ -165,8 +220,5 @@ upgrade/downgrade test uses a temporary schema inside a rolled-back test transac
 No test calls live HubSpot, Slack, or LLM APIs.
 
 Run `uv run python -m pytest tests/test_hubspot_spike.py tests/test_slack_spike.py`
-for just the M1 tests without PostgreSQL. Missing database access fails M2 tests
+for integration-check tests without PostgreSQL. Missing database access fails ingestion tests
 instead of silently substituting SQLite or skipping ingestion verification.
-
-See [the project plan](docs/Sales_Signal_Agent_Project_Plan.md) and
-[the implementation milestones](docs/IMPLEMENTATION_PLAN.md).

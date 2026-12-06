@@ -4,8 +4,8 @@ import re
 
 import httpx
 
-SPIKE_ACTION = "m1_open_modal"
-SPIKE_CALLBACK = "m1_modal"
+SPIKE_ACTION = "setup_open_modal"
+SPIKE_CALLBACK = "setup_modal"
 
 
 class SlackError(RuntimeError):
@@ -64,14 +64,14 @@ class SlackClient:
             "chat.postMessage",
             {
                 "channel": channel,
-                "text": "Sales Signal Agent M1: open the test modal. No sales action is taken.",
+                "text": "Sales Signal Agent: open the test modal. No sales action is taken.",
                 "blocks": [
                     {
                         "type": "section",
                         "text": {
                             "type": "plain_text",
                             "text": (
-                                "Sales Signal Agent M1 — integration check. "
+                                "Sales Signal Agent — integration check. "
                                 "Click to open a test modal."
                             ),
                         },
@@ -100,7 +100,7 @@ class SlackClient:
                     "type": "modal",
                     "callback_id": SPIKE_CALLBACK,
                     "private_metadata": run_id,
-                    "title": {"type": "plain_text", "text": "M1 integration check"},
+                    "title": {"type": "plain_text", "text": "Integration check"},
                     "submit": {"type": "plain_text", "text": "Confirm"},
                     "close": {"type": "plain_text", "text": "Cancel"},
                     "blocks": [
@@ -112,7 +112,7 @@ class SlackClient:
                                     "The signed button callback reached the API "
                                     "and Slack opened this modal. Confirm to test "
                                     "the submission callback. No review decision "
-                                    "is stored in M1."
+                                    "is stored by this integration check."
                                 ),
                             },
                         }

@@ -67,7 +67,7 @@ def test_new_event_stores_facts_and_server_receipt_time(ingestion_client, db_ses
 
 
 def test_exact_duplicate_keeps_one_row_and_original_receipt(ingestion_client, db_session):
-    # §14: Same event submitted twice.
+    # Same event submitted twice.
     first = ingestion_client.post("/v1/events", json=event_payload(), headers=HEADERS)
     original = db_session.get(Event, "evt_test")
     original_received = original.received_at
@@ -80,7 +80,7 @@ def test_exact_duplicate_keeps_one_row_and_original_receipt(ingestion_client, db
 
 
 def test_same_id_changed_payload_conflicts_without_overwriting(ingestion_client, db_session):
-    # §14: Same ID with changed payload.
+    # Same ID with changed payload.
     ingestion_client.post("/v1/events", json=event_payload(), headers=HEADERS)
     changed = event_payload()
     changed["properties"]["limit"] = 20

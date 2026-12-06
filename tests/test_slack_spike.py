@@ -14,7 +14,7 @@ from app.config import Settings
 from app.integrations.slack import SlackClient, SlackError
 from app.main import create_app
 
-RUN_ID = "SSA-M1-" + "a" * 32
+RUN_ID = "SSA-SETUP-" + "a" * 32
 SECRET = "test-signing-secret"
 
 
@@ -46,7 +46,7 @@ def action():
         "trigger_id": "one-use-trigger",
         "actions": [
             {
-                "action_id": "m1_open_modal",
+                "action_id": "setup_open_modal",
                 "value": RUN_ID,
             }
         ],
@@ -92,7 +92,7 @@ def test_signed_button_opens_modal_and_acknowledges(slack_app, caplog):
         response = signed_request(client, action())
     assert response.status_code == 200
     modal.assert_awaited_once_with("one-use-trigger", RUN_ID)
-    assert "M1 Slack modal opened" in caplog.text
+    assert "Slack modal opened" in caplog.text
     assert RUN_ID in caplog.text
     assert "one-use-trigger" not in caplog.text
 
@@ -104,7 +104,7 @@ def test_submission_clears_modal_without_another_api_call(slack_app, caplog):
         {
             "type": "view_submission",
             "view": {
-                "callback_id": "m1_modal",
+                "callback_id": "setup_modal",
                 "private_metadata": RUN_ID,
             },
         }
@@ -112,7 +112,7 @@ def test_submission_clears_modal_without_another_api_call(slack_app, caplog):
     with caplog.at_level("INFO", logger="uvicorn.error.slack"):
         result = signed_request(client, payload)
     assert result.json() == {"response_action": "clear"}
-    assert "M1 Slack modal submitted" in caplog.text
+    assert "Slack modal submitted" in caplog.text
     modal.assert_not_awaited()
 
 

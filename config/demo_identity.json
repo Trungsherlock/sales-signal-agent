@@ -1,0 +1,14 @@
+{
+  "comparison": {
+    "name": "Northstar Studio - Integration Demo",
+    "domain": "northstar-ssa-m1.example.com",
+    "email": "maya@northstar-ssa-m1.example.com"
+  },
+  "positive": {
+    "name": "Northstar Studio - Sales Signal Demo",
+    "domain": "northstar-ssa-m3.example.com",
+    "email": "maya@northstar-ssa-m3.example.com"
+  },
+  "event_id_prefix": "evt_m3",
+  "dataset_version": "m3-v1"
+}

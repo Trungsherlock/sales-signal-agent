@@ -1,4 +1,4 @@
-"""Post one M1 test button to the configured demo channel (no sales action)."""
+"""Post one integration-check button to the configured demo channel (no sales action)."""
 
 import argparse
 import asyncio
@@ -26,7 +26,7 @@ async def run_spike(state_path: Path, check_only: bool):
     if missing:
         raise ValueError("Set these values in .env: " + ", ".join(missing))
     if not settings.demo_mode:
-        raise ValueError("M1 spikes require DEMO_MODE=true.")
+        raise ValueError("Integration checks require DEMO_MODE=true.")
     client = SlackClient(settings.slack_bot_token.get_secret_value())
     try:
         auth = await client.auth_test()
@@ -41,7 +41,7 @@ async def run_spike(state_path: Path, check_only: bool):
                 "and channel before selecting a different --state path for another message."
             )
         state = {
-            "run_id": f"SSA-M1-{uuid4().hex}",
+            "run_id": f"SSA-SETUP-{uuid4().hex}",
             "channel": settings.slack_channel_id,
             "post_status": "attempting",
         }
@@ -70,7 +70,7 @@ def main():
     try:
         asyncio.run(run_spike(args.state, args.check))
     except (ValueError, OSError, SlackError) as exc:
-        print(f"M1 Slack check failed: {exc}", file=sys.stderr)
+        print(f"Slack integration check failed: {exc}", file=sys.stderr)
         raise SystemExit(1) from None
 
 

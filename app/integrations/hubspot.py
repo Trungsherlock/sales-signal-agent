@@ -1,8 +1,10 @@
-"""HubSpot M1 client. Creates are never retried automatically."""
+"""HubSpot API client. Creates are never retried automatically."""
 
 import re
 
 import httpx
+
+from app.services.facts import iso
 
 
 class HubSpotError(RuntimeError):
@@ -146,3 +148,58 @@ class HubSpotClient:
             for link in links
         ]
         return [task for task in tasks if marker in (task["properties"].get("hs_task_body") or "")]
+
+    def fetch_context(self, account: dict, fetched_at: str, task_ids=()) -> dict:
+        """Read only mapped records. A failed required read never becomes an empty CRM."""
+        company_id, contact_id, owner_id = (
+            account.get(key)
+            for key in ("hubspot_company_id", "hubspot_contact_id", "hubspot_owner_id")
+        )
+        if not all((company_id, contact_id, owner_id)):
+            return {"error": "missing_mapping", "fetched_at": fetched_at}
+        try:
+            company = self.get("companies", company_id, ["name", "notes_last_contacted"])
+            contact = self.get(
+                "contacts", contact_id, ["firstname", "email", "notes_last_contacted"]
+            )
+            owner = self.request("GET", f"/crm/owners/{self.version}/{owner_id}")
+            snapshot = {
+                "fetched_at": fetched_at,
+                "company": company,
+                "contact": contact,
+                "owner": owner,
+                "outreach": [],
+            }
+            for record in (company, contact):
+                if "notes_last_contacted" not in record["properties"]:
+                    raise HubSpotError("Required last-contacted property was not returned.")
+                contacted = record["properties"]["notes_last_contacted"]
+                if contacted:
+                    snapshot["outreach"].append(
+                        {
+                            "id": record["id"],
+                            "occurred_at": iso(contacted),
+                            "type": "last_contacted",
+                        }
+                    )
+            for kind, properties in (
+                ("tasks", ["hs_task_status", "hs_task_subject", "hs_task_body"]),
+                ("deals", ["dealname", "dealstage", "hs_is_closed"]),
+                ("notes", ["hs_note_body", "hs_timestamp"]),
+            ):
+                ids = set(str(task_id) for task_id in task_ids) if kind == "tasks" else set()
+                for source, record_id in (("companies", company_id), ("contacts", contact_id)):
+                    links = self.pages(f"{self.objects}/{source}/{record_id}/associations/{kind}")
+                    ids.update(str(link["toObjectId"]) for link in links)
+                records = [self.get(kind, record_id, properties) for record_id in sorted(ids)]
+                snapshot[kind] = (
+                    [
+                        {"id": item["id"], "body": item["properties"].get("hs_note_body") or ""}
+                        for item in records
+                    ]
+                    if kind == "notes"
+                    else records
+                )
+            return snapshot
+        except (HubSpotError, KeyError, TypeError, ValueError):
+            return {"error": "crm_unavailable", "fetched_at": fetched_at}

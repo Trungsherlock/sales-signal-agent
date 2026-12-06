@@ -1,4 +1,4 @@
-"""M2 persistence foundation
+"""Initial persistence schema.
 
 Revision ID: 0001
 Revises:

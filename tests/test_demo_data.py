@@ -68,15 +68,15 @@ def test_demo_seed_and_replay_are_repeatable(db_connection, db_session):
     assert db_session.scalar(select(func.count()).select_from(Event)) == len(demo_events()) == 12
 
 
-def test_live_seed_reuses_m1_comparison_and_creates_no_positive_task(tmp_path):
+def test_live_seed_reuses_spike_comparison_and_creates_no_positive_task(tmp_path):
     fake = DemoHubSpot()
-    state, m1 = tmp_path / "demo.json", tmp_path / "m1.json"
+    state, spike = tmp_path / "demo.json", tmp_path / "spike.json"
     with HubSpotClient(
         "test-token", "2026-09", transport=httpx.MockTransport(fake.handle)
     ) as client:
-        first = provision_hubspot(client, state, m1)
-        second = provision_hubspot(client, state, m1)
-    assert first == second == load_mappings(state, m1)
+        first = provision_hubspot(client, state, spike)
+        second = provision_hubspot(client, state, spike)
+    assert first == second == load_mappings(state, spike)
     assert (
         first["acct_northstar"]["hubspot_company_id"]
         != first["acct_northstar_existing_task"]["hubspot_company_id"]

@@ -1,6 +1,12 @@
 """Fixed fictional inputs shared by the local demo commands."""
 
+import json
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
+
+DEMO_IDENTITY = json.loads(
+    (Path(__file__).resolve().parents[1] / "config/demo_identity.json").read_text(encoding="utf-8")
+)
 
 AS_OF = datetime(2026, 12, 6, 18, tzinfo=UTC)
 BASELINE_AT = datetime(2026, 12, 1, tzinfo=UTC)
@@ -29,7 +35,7 @@ def demo_events() -> list[dict]:
         for index, (kind, properties, hours_ago) in enumerate(entries):
             events.append(
                 {
-                    "event_id": f"evt_m3_{account_id}_{index:02d}",
+                    "event_id": f"{DEMO_IDENTITY['event_id_prefix']}_{account_id}_{index:02d}",
                     "account_id": account_id,
                     "user_id": f"{account_id}_user_1",
                     "event_type": kind,

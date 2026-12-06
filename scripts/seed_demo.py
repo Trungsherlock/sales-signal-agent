@@ -13,21 +13,21 @@ from app.config import get_settings
 from app.db import make_engine
 from app.integrations.hubspot import HubSpotClient, HubSpotError
 from app.models import Account
-from scripts.demo_data import BASELINE_AT, DEMO_ACCOUNTS
+from scripts.demo_data import BASELINE_AT, DEMO_ACCOUNTS, DEMO_IDENTITY
 from scripts.spike_hubspot import ensure_record, run_spike, save_state
 
 STATE_PATH = Path(".local/demo-hubspot.json")
-M1_STATE_PATH = Path(".local/hubspot-spike.json")
+SPIKE_STATE_PATH = Path(".local/hubspot-spike.json")
 
 
-def load_mappings(state_path=STATE_PATH, m1_path=M1_STATE_PATH) -> dict:
+def load_mappings(state_path=STATE_PATH, spike_path=SPIKE_STATE_PATH) -> dict:
     mappings = {}
     if state_path.exists():
         state = json.loads(state_path.read_text(encoding="utf-8"))
         if state.get("verified_at"):
             mappings.update(state.get("mappings", {}))
-    if m1_path.exists():
-        state = json.loads(m1_path.read_text(encoding="utf-8"))
+    if spike_path.exists():
+        state = json.loads(spike_path.read_text(encoding="utf-8"))
         if state.get("verified_at") and not state.get("pending_create"):
             mappings["acct_northstar_existing_task"] = {
                 "hubspot_company_id": state["company_id"],
@@ -37,9 +37,9 @@ def load_mappings(state_path=STATE_PATH, m1_path=M1_STATE_PATH) -> dict:
     return mappings
 
 
-def provision_hubspot(client, state_path=STATE_PATH, m1_path=M1_STATE_PATH, owner_id=None):
-    # Reuse the M1 task as the comparison account's existing open task.
-    comparison = run_spike(client, m1_path, owner_id)
+def provision_hubspot(client, state_path=STATE_PATH, spike_path=SPIKE_STATE_PATH, owner_id=None):
+    # Reuse the integration-check task as the comparison account's existing open task.
+    comparison = run_spike(client, spike_path, owner_id)
     state = (
         json.loads(state_path.read_text(encoding="utf-8"))
         if state_path.exists()
@@ -50,20 +50,21 @@ def provision_hubspot(client, state_path=STATE_PATH, m1_path=M1_STATE_PATH, owne
             "Saved demo mappings use a different API version; inspect the state first."
         )
     save_state(state_path, state)
+    identity = DEMO_IDENTITY["positive"]
     for object_type, prop, value, key, properties in (
         (
             "companies",
             "domain",
-            "northstar-ssa-m3.example.com",
+            identity["domain"],
             "company_id",
-            {"name": "Northstar Studio - SSA M3 Demo", "domain": "northstar-ssa-m3.example.com"},
+            {"name": identity["name"], "domain": identity["domain"]},
         ),
         (
             "contacts",
             "email",
-            "maya@northstar-ssa-m3.example.com",
+            identity["email"],
             "contact_id",
-            {"firstname": "Maya", "lastname": "Demo", "email": "maya@northstar-ssa-m3.example.com"},
+            {"firstname": "Maya", "lastname": "Demo", "email": identity["email"]},
         ),
     ):
         if not state.get(key):

@@ -6,7 +6,7 @@ import random
 from datetime import timedelta
 from pathlib import Path
 
-from scripts.demo_data import AS_OF, BASELINE_AT, iso
+from scripts.demo_data import AS_OF, BASELINE_AT, DEMO_IDENTITY, iso
 
 SEED = 20261206
 
@@ -142,7 +142,7 @@ def generate(output: Path):
         )
         (output / f"cases_{split}.jsonl").write_bytes(content.encode("utf-8"))
     metadata = {
-        "dataset_version": "m3-v1",
+        "dataset_version": DEMO_IDENTITY["dataset_version"],
         "seed": SEED,
         "as_of": iso(AS_OF),
         "development_cases": 20,

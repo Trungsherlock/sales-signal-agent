@@ -9,10 +9,11 @@ from uuid import uuid4
 
 from app.config import get_settings
 from app.integrations.hubspot import HubSpotClient, HubSpotError
+from scripts.demo_data import DEMO_IDENTITY
 
-COMPANY_NAME = "Northstar Studio — Sales Signal Agent M1 Demo"
-DEMO_DOMAIN = "northstar-ssa-m1.example.com"
-DEMO_EMAIL = "maya@northstar-ssa-m1.example.com"
+COMPANY_NAME = DEMO_IDENTITY["comparison"]["name"]
+DEMO_DOMAIN = DEMO_IDENTITY["comparison"]["domain"]
+DEMO_EMAIL = DEMO_IDENTITY["comparison"]["email"]
 
 
 def save_state(path: Path, state: dict):
@@ -45,7 +46,7 @@ def run_spike(client: HubSpotClient, path: Path, owner_id: str | None) -> dict:
     state = (
         json.loads(path.read_text(encoding="utf-8"))
         if path.exists()
-        else {"marker": f"SSA-M1-{uuid4().hex}", "api_version": client.version}
+        else {"marker": f"SSA-SETUP-{uuid4().hex}", "api_version": client.version}
     )
     if state["api_version"] != client.version:
         raise HubSpotError("The saved spike uses another API version; inspect its state first.")
@@ -107,7 +108,7 @@ def run_spike(client: HubSpotClient, path: Path, owner_id: str | None) -> dict:
             state.pop("pending_create")
         save_state(path, state)
 
-    initial_body = f"{state['marker']}\nM1 setup spike. Fictional demo; no outreach is sent."
+    initial_body = f"{state['marker']}\nIntegration check. Fictional demo; no outreach is sent."
     task_id = ensure_record(
         client,
         state,
@@ -115,7 +116,7 @@ def run_spike(client: HubSpotClient, path: Path, owner_id: str | None) -> dict:
         "tasks",
         "task_id",
         {
-            "hs_task_subject": "[SSA M1 Demo] Review Northstar Studio",
+            "hs_task_subject": "[SSA Demo] Review Northstar Studio",
             "hs_task_body": initial_body,
             "hs_timestamp": (datetime.now(UTC) + timedelta(days=1)).isoformat(),
             "hubspot_owner_id": chosen,
@@ -130,12 +131,14 @@ def run_spike(client: HubSpotClient, path: Path, owner_id: str | None) -> dict:
     task = client.get("tasks", task_id, ["hs_task_body", "hs_task_status", "hubspot_owner_id"])
     if state["marker"] not in (task["properties"].get("hs_task_body") or ""):
         raise HubSpotError("Saved task marker is missing; refusing to overwrite another task.")
-    final_body = initial_body + "\nM1 update verified. Task remains open for manual review."
+    final_body = (
+        initial_body + "\nIntegration update verified. Task remains open for manual review."
+    )
     client.update_task(task_id, final_body)
     verified = client.get("tasks", task_id, ["hs_task_body", "hs_task_status", "hubspot_owner_id"])
     props = verified["properties"]
     if (
-        "M1 update verified" not in (props.get("hs_task_body") or "")
+        "Integration update verified" not in (props.get("hs_task_body") or "")
         or props.get("hs_task_status") != "NOT_STARTED"
         or str(props.get("hubspot_owner_id")) != chosen
     ):
@@ -161,7 +164,9 @@ def main():
     settings = get_settings()
     try:
         if not settings.demo_mode:
-            raise ValueError("M1 spikes require DEMO_MODE=true and a dedicated demo account.")
+            raise ValueError(
+                "Integration checks require DEMO_MODE=true and a dedicated demo account."
+            )
         with HubSpotClient(
             settings.hubspot_access_token.get_secret_value(), settings.hubspot_api_version
         ) as client:
@@ -182,7 +187,7 @@ def main():
                 result = run_spike(client, args.state, args.owner_id)
                 print(json.dumps(result, indent=2))
     except (ValueError, OSError, HubSpotError) as exc:
-        print(f"M1 HubSpot check failed: {exc}", file=sys.stderr)
+        print(f"HubSpot integration check failed: {exc}", file=sys.stderr)
         raise SystemExit(1) from None
 
 
